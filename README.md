@@ -1,82 +1,47 @@
-# AI-Based Classroom Mobile Phone Detection System 
+# VisionGuard — Real-Time 6-Signal Device & 3D Head-Pose Compliance Monitor
 
-An end-to-end **computer vision system** designed to detect **students using mobile phones in a classroom environment**.  
-The system integrates multiple AI detection modules and a central logic engine to **identify, associate, and log phone usage by individual students in real time**.
-
----
-
-##  Project Overview
-
-This project uses **YOLOv8**, **MediaPipe**, and **custom logic modules** to:
-
-- Detect students in a classroom
-- Detect mobile phones
-- Associate phones to specific students
-- Analyze supporting cues (hand presence, head pose, screen glow)
-- Trigger alerts and log violations
-
-The architecture is **modular**, **scalable**, and **real-time ready**.
+> Modular real-time computer vision engine fusing **YOLOv8 multi-object tracking**, **mobile device detection**, **MediaPipe + OpenCV `solvePnP` 3D head-pose estimation**, **hand landmarks**, and **screen-glow photometry** through a spatial IoU association and temporal validation rule engine.
 
 ---
 
-## 🧠System Architecture
+## Problem & Multi-Signal Architecture
 
-The system is divided into **independent detection modules** and a **central logic engine**.
-**Camera/Video Processing**
-  Videp capture(webcam)
-  Frame resizing
-  Color format handling(BGR/RGB)
-  Threaded frame reading
-**Student Detection**
-  YOLOv8-based person detection
-  Multi-object tracking with IDs
-  Assigns unique student ID
-  Outputs bounding boxes per student
-**Phone Detection**
-  YOLOv8 COCO model
-  Detects cell phones (class ID 67)
-  Returns bounding boxes + confidence
-  Triggers audio alerts on detection
-**Hand Detection**
-  Detects hands near phones
-  Optionally associates hand to students
-  Improves phone ownership accuracy
-**Head Pose Detection**
-  Uses MediaPipe Face Mesh
-  Estimates pitch and yaw angle
-  Detects head-down behavior
-**Screen Glow Detection**
-  Detects bright regions inside phone bounding boxes
-  Estimates screen activity using brightness analysis
-  Adds confidence boost to phone usage detection
-**Phone to Student Association**
-  Associates each detected phone with the most likely student using:
-    Intersection over Union
-    Center distance
-    Hand intersection
-    Screen glow proximity
-    Head pose orientation
-**Student Status Logic Engine**
-  Consumes outputs of all detection modules
-  Determines finaal student status (suspect/normal/phone confirmed)
-  Applies time-based vision
-  Handles alert rules and logging
-**Alerts and Logging**
-  Audio alert when phone usage is confirmed
-  Bounding box visualization
-  Per-student violation logs
-  Optional phone image cropping
+Single-model phone detectors produce frequent false positives on calculators, wallets, or resting hands in dense multi-person rooms. **VisionGuard** fuses six independent visual signals per frame on a threaded capture loop and validates state transitions across a temporal window before raising an alert.
 
-**Tech Stack**
-  Python 3.9+
-  YOLOv8 (Ultralytics)
-  OpenCV
-  MediaPipe
-  NumPy
-  winsound
+```mermaid
+flowchart LR
+    Cam(["Threaded Video<br/>Capture"]) --> Pre["Centralized Frame<br/>Preprocessor"]
+    Pre --> P1["YOLOv8 Person Detection<br/>+ Persistent ID Tracking"]
+    Pre --> P2["YOLOv8 Mobile Device<br/>Detector"]
+    Pre --> P3["MediaPipe Face Mesh +<br/>OpenCV solvePnP (Pitch/Yaw/Roll)"]
+    Pre --> P4["MediaPipe Hand<br/>Landmark Tracker"]
+    P2 --> P5["ROI Screen-Glow<br/>Luminance Analyzer"]
+    P1 & P2 & P3 & P4 & P5 --> Assoc["IoU + Spatial-Distance<br/>Subject-to-Device Associator"]
+    Assoc --> Engine["Temporal Rule Engine<br/>(Safe / Suspicious / Alert)"]
+```
 
-**Author**
-Ahad Khan
+---
 
-**License**
-This project is for educational and research purposes. Feel free to experiment and improve.
+## Quickstart
+
+```bash
+git clone https://github.com/Ahad-Khan25/AI-Mobile-Detector.git
+cd AI-Mobile-Detector
+python -m venv .venv
+# Windows: .venv\Scripts\activate   |   Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+
+# Standard YOLOv8 base weights (yolov8n.pt) download automatically via Ultralytics on first run,
+# while custom student-detector weights reside in models/student_detector/best.pt.
+python -m src.main
+```
+
+### Run Smoke Tests
+
+```bash
+pytest -q
+```
+
+## License
+
+Released under the [MIT License](./LICENSE).
